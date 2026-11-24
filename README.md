@@ -23,3 +23,11 @@ Tor estimates clients from aggregate directory requests. Directory counts, measu
 Run `python3 scripts/build.py` with Python 3.11 or later, then `python3 -m http.server 8000 --directory dist`. Open http://localhost:8000/. Add `--input-dir /path/to/csvs` to build from saved CSVs with the names recorded in `FILES` in the build script.
 
 The GitHub Pages workflow builds the static directory. A failed download or invalid upstream CSV stops that build. Once deployed, all charts work with the same-origin snapshot and the browser’s built-in APIs. Asset paths are relative and work under the CoolCode project subdirectory.
+
+<!-- schedule-reliability -->
+## Schedule reliability
+
+Public GitHub repositories can have scheduled workflows disabled after 60 days of inactivity. A separate weekly [schedule guard](.github/workflows/schedule-guard.yml) calls GitHub's enable-workflow API for an explicit list of refresh workflows and itself. It can restore workflows disabled for inactivity, preserves manually disabled workflows, and runs independently of collection failures.
+
+This is an interim mitigation, not a scheduling guarantee: GitHub does not document active-workflow renewal as a permanent exemption, and scheduled runs can be delayed or dropped. A scheduler on our own Linux server is the planned independent trigger. The guard does not collect data, create dummy commits, or change source/check timestamps; successful collection and published data freshness still need monitoring.
+<!-- /schedule-reliability -->
