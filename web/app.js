@@ -7,6 +7,8 @@ const format = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat("en-CA", { notation: "compact", maximumFractionDigits: 1 });
 const names = new Intl.DisplayNames(["en-CA"], { type: "region", fallback: "code" });
 const narrow = matchMedia("(max-width:620px)");
+$("world-stats").open = !narrow.matches;
+$("chart-options").open = !narrow.matches;
 const presets = [...document.querySelectorAll("[data-days]")];
 const eventButtons = [...document.querySelectorAll("[data-event]")];
 const prefs = ["metric", "country", "compare", "from", "to"];
@@ -183,6 +185,7 @@ function svg(name, attrs, text) {
 
 function showStatus(message, retry = false) {
   $("status").textContent = message;
+  $("description").textContent = "";
   $("status").hidden = false;
   $("plot").hidden = true;
   $("retry").hidden = !retry;
@@ -249,6 +252,8 @@ async function render() {
     source.searchParams.set("end", dateAt(to));
     if (metric.local) source.searchParams.set("country", country === "world" ? "all" : country);
     $("chart-title").textContent = metric.title;
+    const scope = metric.local ? series.map(line => line.label).join(" and ") : "Worldwide";
+    $("chart-scope").textContent = scope + " · " + metric.unit + " · " + dateAt(from) + " to " + dateAt(to) + " UTC";
     if (metric.local && compare && compare !== country) source.searchParams.append("country", compare === "world" ? "all" : compare);
     $("chart-source").href = source.href;
     $("description").textContent = metric.detail;

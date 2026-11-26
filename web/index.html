@@ -18,24 +18,24 @@
     <div>
       <p class="eyebrow">The Tor network over time</p>
       <h1>Onion Pulse<span>.</span></h1>
-      <p class="intro">Follow the anonymous internet through public measurements. Compare connection estimates, traffic, and changes in the network during documented events.</p>
+      <p class="intro">Compare daily Tor usage estimates from The Tor Project. Choose a measure and, for user estimates, a country to see how its numbers changed.</p>
     </div>
-    <aside class="pulse" aria-label="Latest worldwide estimates">
-      <h2>Worldwide snapshot</h2>
+    <details class="pulse" id="world-stats">
+      <summary>Latest worldwide figures</summary>
       <dl>
         <div><dt>Estimated relay users</dt><dd id="global-relay">—</dd></div>
         <div><dt>Estimated bridge users</dt><dd id="global-bridge">—</dd></div>
         <div><dt>Running relays</dt><dd id="global-relays">—</dd></div>
       </dl>
       <p id="snapshot-date">Loading Tor Metrics snapshot…</p>
-    </aside>
+    </details>
   </div>
 </header>
 <main class="wrap">
   <section aria-labelledby="explore-title" class="explore">
-    <div class="section-head"><h2 id="explore-title">Explore the network</h2><button type="button" id="download" class="secondary" disabled>Download CSV ↓</button></div>
+    <div class="section-head"><h2 id="explore-title">Explore Tor usage over time</h2></div>
     <div class="settings">
-      <label>Metric
+      <label>What to measure
         <select id="metric" disabled>
           <option value="relay">Estimated relay users</option>
           <option value="bridge">Estimated bridge users</option>
@@ -46,6 +46,9 @@
         </select>
       </label>
       <label id="country-control">Country or territory<select id="country" disabled></select></label>
+    </div>
+    <details id="chart-options"><summary>Change dates or compare countries</summary>
+    <div class="settings range-settings">
       <label id="compare-control">Compare with<select id="compare" disabled></select></label>
       <label>From<input id="from" type="date" disabled></label>
       <label>Through<input id="to" type="date" disabled></label>
@@ -56,12 +59,13 @@
       <button type="button" data-days="365" disabled>1 year</button>
       <button type="button" data-days="0" disabled>All dates</button>
     </div>
+    </details>
     <div class="chart" id="chart">
       <p id="status" role="status">Loading daily measurements…</p>
       <button type="button" id="retry" hidden class="secondary">Retry loading</button>
       <div id="plot" hidden>
         <div class="chart-head"><h3 id="chart-title"></h3><a id="chart-source">Tor Metrics ↗</a></div>
-        <p class="description" id="description"></p>
+        <p class="description" id="chart-scope"></p>
         <p id="range-summary" class="range-summary"></p>
         <aside id="counting-note" hidden aria-label="Measurement anomaly">
           <strong>Why the estimate spiked in late October 2026</strong>
@@ -73,6 +77,8 @@
         <div class="inspector"><label for="scrub">Inspect date <strong id="inspect-date"></strong></label><input type="range" id="scrub" min="0" max="0" value="0"><div id="inspect-values" aria-live="polite"></div></div>
       </div>
     </div>
+    <p class="description" id="description"></p>
+    <button type="button" id="download" class="secondary" disabled>Download CSV ↓</button>
   </section>
   <section aria-labelledby="events-title" class="events">
     <div class="section-head"><h2 id="events-title">Dates worth exploring</h2><a href="https://metrics.torproject.org/news.html">Tor Metrics timeline ↗</a></div>
