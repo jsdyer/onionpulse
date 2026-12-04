@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tor client estimates by country and month · Onion Pulse</title>
+<meta name="description" content="Compare monthly medians of Tor relay and bridge client estimates by country or territory. Explore annual changes and inspect the daily Tor Metrics data.">
+<link rel="canonical" href="https://coolcode.ca/onionpulse/countries/">
+<link rel="stylesheet" href="../style.css"><script defer src="countries.js"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script></head>
+<body><header class="dark"><nav class="wrap nav"><a class="brand" href="/">CoolCode.ca</a><a href="../">Onion Pulse daily charts</a></nav>
+<div class="wrap country-hero"><p class="eyebrow">Tor Metrics · Monthly comparisons</p><h1>Tor by country</h1>
+<p class="intro">Where did the estimated number of daily clients rise or fall? Pick a month and compare it with the same month a year earlier. Open any country or territory to see the daily values.</p></div></header>
+<main class="wrap">
+<div class="settings rank-controls">
+<label>Measure<select id="metric"><option value="relay">Direct relay clients</option><option value="bridge">Bridge clients</option></select></label>
+<label>Calendar month (UTC)<select id="month"></select></label>
+<label>Order by<select id="order"><option value="level">Highest median</option><option value="rise">Largest annual rise</option><option value="fall">Largest annual fall</option></select></label>
+<label>Filter by place or code<input type="search" id="find" placeholder="Canada or CA"></label>
+</div>
+<p id="status" role="status">Loading monthly estimates…</p>
+<p id="warning" hidden>One of these months overlaps the October–November 2026 directory request anomaly. Repeated requests inflated relay estimates. <a href="../?metric=relay&amp;country=ca&amp;from=2026-10-20&amp;to=2026-11-10">Inspect the Canadian spike</a>.</p>
+<section class="chart"><h2 id="heading">Typical daily estimates</h2>
+<p id="legend"></p><div id="ranked"></div><button id="more" hidden>Show more places</button></section>
+<p class="rank-links"><a id="source" href="https://metrics.torproject.org/stats.html">Tor source data</a> · <a href="../data/months.json">All monthly medians (JSON)</a> · <a href="../">Daily charts and CSV</a></p>
+<section class="sources"><h2>What counts as a typical day?</h2>
+<p>CoolCode takes the median of Tor’s daily client estimates for each geographic code. Half the reported days fall at or below this value. Only finished UTC calendar months with observations on at least 80% of days qualify. Missing dates stay missing. Recent values can change.</p>
+<p>The change is the difference between the two monthly medians. Rise and fall lists require both months and a change in the selected direction. A missing comparison can mean insufficient coverage or a date before 2021.</p>
+<p>These are estimates derived from requests. They can change with software behaviour, geographic attribution and measurement coverage. They cannot count distinct people over a month or establish why use changed. Countries differ in population. A larger total says little about the share of residents using Tor.</p></section>
+</main><footer class="dark"><div class="wrap foot">By Jeffrey Dyer <a href="https://metrics.torproject.org/reproducible-metrics.html">Tor Project methodology</a><a href="https://creativecommons.org/publicdomain/zero/1.0/">Data under CC0</a></div></footer></body></html>

@@ -3,8 +3,8 @@
 const $ = (id) => document.getElementById(id);
 const DAY = 86400000;
 const base = "https://metrics.torproject.org/";
-const format = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 2 });
-const compact = new Intl.NumberFormat("en-CA", { notation: "compact", maximumFractionDigits: 1 });
+const format = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 4 });
+const compact = new Intl.NumberFormat("en-CA", { notation: "compact", maximumSignificantDigits: 3 });
 const names = new Intl.DisplayNames(["en-CA"], { type: "region", fallback: "code" });
 const narrow = matchMedia("(max-width:620px)");
 $("world-stats").open = !narrow.matches;
@@ -26,6 +26,19 @@ const metrics = {
   traffic: { title: "Estimated v3 onion-service traffic", unit: "Gbit/s", file: "hidserv-rend-v3-relayed-cells", series: [["traffic", "v3 onion-service traffic"]],
     detail: "Estimated aggregate bandwidth carried by rendezvous circuits serving v3 onion services." },
 };
+for (const [key,label,size] of [
+  ["small","50 KiB download time","50kb"],["medium","1 MiB download time","1mb"],
+  ["large","5 MiB download time","5mb"],["timeouts","Download timeouts"],["failures","Download failures"]
+]) {
+  metrics[key]={
+    title:label, unit:size?"seconds":"%", file:size?"torperf":"torperf-failures", size,
+    series:[[key+"_public","Public server via Tor"],[key+"_onion","Onion server via Tor"]],
+    counts:key+"_count",
+    detail:(size ? "Time to receive the specified bytes, including partial transfers of larger files. Each line is the median of the reporting services’ daily median times." :
+      "Each line is the median of the reporting services’ daily "+key+" as a percentage of test requests. Tor reports timeouts and failures separately.")+
+      " Each day includes only Tor performance measurement services reporting both destinations for this measure. Services have equal weight and can change over time. These tests cannot predict your connection speed."
+  };
+}
 const countingEvent = {
   metric: "relay", from: "2026-10-20", to: "2026-11-10",
   start: "2026-10-28", end: "2026-11-06", focus: "2026-10-29",
@@ -145,7 +158,10 @@ async function load() {
       const last = values.findLastIndex(value => value !== null);
       const element = $("global-" + key);
       element.textContent = numberText(values[last]);
-      if (last >= 0) element.title = "Observed " + dateAt(last) + " UTC";
+      if (last >= 0) {
+        element.title = "Observed " + dateAt(last) + " UTC";
+        element.append(createTag("small","observed",dateAt(last)+" UTC"));
+      }
     }
     $("snapshot-date").textContent = `Data through ${dateAt(snapshot.days - 1)} · Refreshed ${snapshot.refreshed}`;
     for (const control of [...prefs.map($), ...presets, ...eventButtons]) control.disabled = false;
@@ -232,7 +248,7 @@ async function render() {
       return;
     }
     const overlaps = mark => mark && indexAt(mark.start) <= to && indexAt(mark.end || mark.start) >= from;
-    const anomalous = metric.local && overlaps(countingEvent);
+    const anomalous = selected === "relay" && overlaps(countingEvent);
     const localEvent = [country, compare].map(code => events[code]).find(mark => mark?.metric === selected && overlaps(mark));
     const event = anomalous ? countingEvent : metric.local ? localEvent : undefined;
     $("counting-note").hidden = !anomalous;
@@ -252,19 +268,52 @@ async function render() {
     source.searchParams.set("end", dateAt(to));
     if (metric.local) source.searchParams.set("country", country === "world" ? "all" : country);
     $("chart-title").textContent = metric.title;
-    const scope = metric.local ? series.map(line => line.label).join(" and ") : "Worldwide";
+    const scope = metric.local ? series.map(line => line.label).join(" and ") : metric.counts ? "Matched Tor performance tests" : "Worldwide";
     $("chart-scope").textContent = scope + " · " + metric.unit + " · " + dateAt(from) + " to " + dateAt(to) + " UTC";
     if (metric.local && compare && compare !== country) source.searchParams.append("country", compare === "world" ? "all" : compare);
+    if(metric.counts) {
+      source.pathname="/"+metric.file+".csv";
+      if(metric.size) source.searchParams.set("filesize",metric.size);
+    }
+    $("chart-source").textContent=metric.counts?"Tor test rows (CSV) ↗":"Tor Metrics ↗";
     $("chart-source").href = source.href;
-    $("description").textContent = metric.detail;
+    $("description").textContent = metric.detail+" The daily changes below the chart compare consecutive UTC dates only. Select a change to inspect that day.";
     $("status").hidden = true;
     $("plot").hidden = false;
     $("download").disabled = false;
     focusIndex = priorFocus >= from && priorFocus <= to ? priorFocus : from + valuesLastIndex(visible);
-    draw({ count, from, to, series: visible, maximum: Math.max(...values), unit: metric.unit, event });
+    changes(visible, from, metric.unit);
+    draw({ count, from, to, counts:metric.counts?snapshot.world[metric.counts].slice(from,to+1):null, series: visible, maximum: Math.max(...values), unit: metric.unit, event });
   } catch {
     if (currentGeneration === generation) showStatus("The selected country’s data could not be loaded.", true);
   }
+}
+
+function changes(series,from,unit) {
+  $("changes").replaceChildren(...series.map(line=>{
+    const card=createTag("section");
+    card.append(createTag("h4","",line.label));
+    let rise,fall;
+    line.points.forEach((value,i)=>{
+      const before=line.points[i-1];
+      if(!Number.isFinite(value)||!Number.isFinite(before)) return;
+      const delta=value-before;
+      if(delta>0 && (!rise||delta>rise.delta)) rise={i,delta};
+      if(delta<0 && (!fall||delta<fall.delta)) fall={i,delta};
+    });
+    for(const [label,item] of [["Largest daily rise",rise],["Largest daily fall",fall]]) {
+      if(!item) continue;
+      const button=createTag("button","",label+" · "+dateAt(from+item.i));
+      button.type="button";
+      button.onclick=()=>{inspect(item.i);$("scrub").focus();};
+      const value=line.points[item.i],before=line.points[item.i-1];
+      const delta=(item.delta>0?"+":"")+numberText(item.delta);
+      card.append(button,createTag("p","",numberText(before)+" → "+numberText(value)+" "+unit+
+        " ("+delta+" "+(unit==="%"?"percentage points":unit)+")"));
+    }
+    if(!rise&&!fall) card.append(createTag("p","","No change between consecutive reported dates."));
+    return card;
+  }));
 }
 
 function valuesLastIndex(series) {
@@ -272,7 +321,7 @@ function valuesLastIndex(series) {
 }
 
 function niceCeiling(maximum) {
-  if (maximum <= 4) return 4;
+  if (maximum <= 0) return 1;
   const scale = 10 ** Math.floor(Math.log10(maximum / 4));
   const step = [1, 2, 2.5, 5, 10].find(n => n * scale * 4 >= maximum);
   return step * scale * 4;
@@ -358,8 +407,8 @@ function inspect(offset) {
   }
   $("inspect-values").textContent = series.map(line => {
     const point = line.points[offset];
-    return `${line.label} · ${numberText(point)}${Number.isFinite(point) && unit === "Gbit/s" ? " Gbit/s" : ""}`;
-  }).join("  /  ");
+    return `${line.label} · ${numberText(point)}${Number.isFinite(point) ? " "+unit : ""}`;
+  }).join("  /  ") + (frame.counts ? " · "+(frame.counts[offset] ?? 0)+" matched measurement services" : "");
 }
 
 $("graph").addEventListener("pointermove", event => {
@@ -398,10 +447,10 @@ $("download").addEventListener("click", () => {
   if (!frame) return;
   const { count, from, to, series, unit } = frame;
   const quote = value => '"' + value.replaceAll('"', '""') + '"';
-  const header = ["date_utc", ...series.map(line => quote(`${line.label} (${unit})`))].join(",");
+  const header = ["date_utc", ...series.map(line => quote(`${line.label} (${unit})`)), ...(frame.counts?["matched_services"]:[])].join(",");
   const lines = [header];
   for (let offset = 0; offset < count; offset++) {
-    lines.push([dateAt(from + offset), ...series.map(line => line.points[offset] ?? "")].join(","));
+    lines.push([dateAt(from + offset), ...series.map(line => line.points[offset] ?? ""), ...(frame.counts?[frame.counts[offset]??""]:[])].join(","));
   }
   const link = createTag("a");
   link.href = URL.createObjectURL(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }));

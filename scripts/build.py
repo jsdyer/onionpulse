@@ -1,6 +1,7 @@
 """Build a static site from The Tor Project's live, daily CSV snapshots."""
 
 import argparse
+from statistics_views import monthly, performance, SIZES
 import csv
 import json
 import math
@@ -107,9 +108,16 @@ def build(output, inputs):
     observations = {}
     with ThreadPoolExecutor(max_workers=4) as executor:
         futures = {name: executor.submit(parse, name, end, inputs) for name in FILES}
+        tests = {name: executor.submit(get_csv,name,end,inputs) for name in ('torperf','torperf-failures')}
         for future in futures.values():
             for country, series in future.result().items():
                 observations.setdefault(country, {}).update(series)
+        for name,future in tests.items():
+            data=performance(future.result(),FIRST,end,name=='torperf-failures')
+            keys=['timeouts','failures'] if name=='torperf-failures' else SIZES.values()
+            if any(sum(v is not None for v in data.get(key+'_count',[]))<30 for key in keys):
+                raise ValueError(f'{name}: insufficient matched observations')
+            observations['world'].update(data)
     latest = max(index for series in observations["world"].values()
                  for index, value in enumerate(series) if value is not None)
     dates = {country: list(series) for country, series in sorted(observations.items()) if series and country != "world"}
@@ -120,6 +128,14 @@ def build(output, inputs):
         staging = Path(temporary) / "site"
         shutil.copytree(ROOT / "web", staging)
         (staging / "data").mkdir()
+        months=monthly(all_series,FIRST,end)
+        if not months:
+            raise ValueError('No complete calendar months for comparison')
+        save_json(staging/'data/months.json',dict(refreshed=end.isoformat(),months=months))
+        (staging/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            '<url><loc>https://coolcode.ca/onionpulse/</loc></url>'
+            '<url><loc>https://coolcode.ca/onionpulse/countries/</loc></url></urlset>\n')
         save_json(staging / "data" / "snapshot.json", {
             "first": FIRST.isoformat(),
             "days": latest + 1,

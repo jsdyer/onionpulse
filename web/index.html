@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#17201c">
-<meta name="description" content="Trace the Tor network over time. Compare estimated users, bridges, relays and onion-service traffic from The Tor Project's public measurements.">
-<title>Tor Usage Trends · CoolCode</title>
+<meta name="description" content="Compare Tor download times, timeouts, country estimates, network capacity and onion-service traffic using daily Tor Project measurements.">
+<title>Tor Usage, Download Times and Network Trends · CoolCode</title>
 <link rel="stylesheet" href="./style.css">
-<script src="./app.js" defer></script>
+<script src="./app.js?v=performance" defer></script>
 <script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
 <link rel="canonical" href="https://coolcode.ca/onionpulse/">
 </head>
 <body>
 <header class="dark">
-  <nav class="wrap nav" aria-label="Main"><a class="brand" href="https://coolcode.ca/"><span aria-hidden="true">[✓]</span> CoolCode.ca</a><a href="#sources">About the data ↓</a></nav>
+  <nav class="wrap nav" aria-label="Main"><a class="brand" href="https://coolcode.ca/"><span aria-hidden="true">[✓]</span> CoolCode.ca</a><a href="./countries/">Country rankings</a><a href="#sources">Data ↓</a></nav>
   <div class="wrap hero">
     <div>
       <p class="eyebrow">The Tor network over time</p>
       <h1>Onion Pulse<span>.</span></h1>
-      <p class="intro">Compare daily Tor usage estimates from The Tor Project. Choose a measure and, for user estimates, a country to see how its numbers changed.</p>
+      <p class="intro">Explore Tor Project measurements. Compare <a href="?metric=medium">download times over Tor</a>, find <a href="./countries/">countries with changing usage</a> or inspect a spike in daily client estimates.</p>
     </div>
     <details class="pulse" id="world-stats">
       <summary>Latest worldwide figures</summary>
@@ -39,6 +39,13 @@
         <select id="metric" disabled>
           <option value="relay">Estimated relay users</option>
           <option value="bridge">Estimated bridge users</option>
+          <optgroup label="Performance tests over Tor">
+            <option value="small">50 KiB download time</option>
+            <option value="medium">1 MiB download time</option>
+            <option value="large">5 MiB download time</option>
+            <option value="timeouts">Download timeouts</option>
+            <option value="failures">Download failures</option>
+          </optgroup>
           <option value="size">Running relays and bridges</option>
           <option value="bandwidth">Relay bandwidth</option>
           <option value="addresses">Estimated v3 onion addresses</option>
@@ -75,10 +82,19 @@
         <svg id="graph" viewBox="0 0 800 320" aria-hidden="true"></svg>
         <div id="legend" class="legend"></div>
         <div class="inspector"><label for="scrub">Inspect date <strong id="inspect-date"></strong></label><input type="range" id="scrub" min="0" max="0" value="0"><div id="inspect-values" aria-live="polite"></div></div>
+        <div id="changes" class="changes"></div>
       </div>
     </div>
     <p class="description" id="description"></p>
     <button type="button" id="download" class="secondary" disabled>Download CSV ↓</button>
+  </section>
+  <section class="events" aria-labelledby="questions">
+    <h2 id="questions">What can the measurements tell us?</h2>
+    <div class="cards">
+      <article><h3>How long does a download take?</h3><p>Compare test downloads from public and onion servers. Both paths use Tor. Switch between 50 KiB, 1 MiB and 5 MiB to see how the gap changes.</p><a href="?metric=medium">Compare 1 MiB tests →</a></article>
+      <article><h3>Where did bridge estimates change?</h3><p>Rank countries by the change in their typical daily estimate since the same month a year earlier. Open a country to check the daily pattern.</p><a href="./countries/?metric=bridge&amp;order=rise">Explore monthly changes →</a></article>
+      <article><h3>Do slower days have more timeouts?</h3><p>Inspect the largest daily jump in a download chart, then switch to timeouts for the same dates. Tests that time out do not supply completed transfer times.</p><a href="?metric=timeouts">See timeout percentages →</a></article>
+    </div>
   </section>
   <section aria-labelledby="events-title" class="events">
     <div class="section-head"><h2 id="events-title">Dates worth exploring</h2><a href="https://metrics.torproject.org/news.html">Tor Metrics timeline ↗</a></div>

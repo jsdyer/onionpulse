@@ -1,7 +1,7 @@
 {
   "id": "onionpulse",
   "title": "Onion Pulse",
-  "description": "Explore changes in Tor use and compare spikes with documented network events.",
+  "description": "Compare Tor download times, rank countries by changes in client estimates and explore daily spikes alongside documented network events.",
   "category": "liminal-tools",
   "tags": [
     "tor",
@@ -16,7 +16,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Tor estimates clients from directory requests. Event notes and daily values help explain unusual counts.",
+    "detail": "Tor Metrics publishes daily client estimates, network statistics and performance tests. Monthly comparisons use the median of reported daily estimates.",
     "cadence": "Daily",
     "probes": [
       {
